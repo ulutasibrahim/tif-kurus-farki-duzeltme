@@ -30,8 +30,8 @@ Başlamadan önce şunlara ihtiyacın var:
 | Dosya / bilgi | Ne için gerekli |
 |---|---|
 | E-fatura XML'leri (`.xml`) | Fatura toplamı (`PayableAmount`) ve satır bazında net, KDV, miktar, birim fiyat |
-| TİF Excel çıktısı (`.xlsx`) | Satırların TİF'te nasıl girildiğini görmek: miktar, fiyat, KDV hariç satır toplamı. Referanstır, değiştirilmez; "Genel Toplam" hücresi esas alınmaz |
-| TİF ekranındaki genel toplam | Fark hesabı (`Fark = TİF − fatura`). Sayı ya da ekran görüntüsü olarak sistemden alınır, Excel hücresinden değil |
+| TİF Excel çıktısı (`.xlsx`) | Satırların TİF'te nasıl girildiğini görmek: miktar, fiyat, KDV hariç satır toplamı. Referansındır: değiştirme. "Genel Toplam" hücresini esas alma |
+| TİF ekranındaki genel toplam | Fark hesabı (`Fark = TİF − fatura`). Sayıyı ya da ekran görüntüsünü sistemden al, Excel hücresinden değil |
 
 XML'leri e-fatura sisteminden, Excel çıktısını TKYS'den alırsın.
 
@@ -39,28 +39,28 @@ XML'leri e-fatura sisteminden, Excel çıktısını TKYS'den alırsın.
 
 Üç kaynağa ihtiyacın var: e-fatura XML'leri, TİF Excel çıktısı ve sistem ekranındaki genel toplam. İki dosyayı da **olduğu gibi oku, değiştirme**; düzeltmeyi TİF ekranında yaparsın.
 
-1. **XML'leri oku, fatura toplamını bul** — Her XML'de satır satır ürün adı, miktar (birim koduyla), birim fiyat (`PriceAmount`), net (`LineExtensionAmount`) ve satır KDV'si (`TaxAmount`, oranıyla birlikte) çıkarılır. Fatura toplamı, her dosyanın `LegalMonetaryTotal/PayableAmount` değerlerinin toplamıdır.
+1. **XML'leri oku, fatura toplamını bul** — Her XML'den satır satır ürün adını, miktarı (birim koduyla), birim fiyatı (`PriceAmount`), neti (`LineExtensionAmount`) ve satır KDV'sini (`TaxAmount`, oranıyla birlikte) çıkar. Fatura toplamı, her dosyanın `LegalMonetaryTotal/PayableAmount` değerlerinin toplamıdır.
 2. **Excel'i dök, yapısına bak** — Sütunları varsayma. Hangi hücrenin ürün adı, fiyat, miktar ve satır toplamı olduğunu dosyadan tespit et (her dosyada satır başlangıcı ve sütun düzeni değişebilir). "Genel Toplam" hücresini olduğu gibi kabul etme; o hücre hatalı da olabilir, TİF'ten kopyalanmış doğru bir referans da.
-3. **Ürünleri eşleştir** — Fatura satırındaki ürün adı ile Excel satırındaki ad birebir aynı olmayabilir: son ekler (örn. `(Ö.F.)`), `TTK/TK` gibi kısaltma farkları, `(KG)` gibi birim ekleri, Türkçe karakter (İ/I) ve noktalama farkları normalleştirilir. Eşleşmeyen satır varsa fark hesabına geçmeden önce eşleştirme düzeltilir.
-4. **TİF modelini kur** — TİF'in ekranda yaptığı hesap aynı formülle canlandırılır:
+3. **Ürünleri eşleştir** — Fatura satırındaki ürün adı ile Excel satırındaki ad birebir aynı olmayabilir: son ekleri (örn. `(Ö.F.)`), `TTK/TK` gibi kısaltma farklarını, `(KG)` gibi birim eklerini, Türkçe karakter (İ/I) ve noktalama farklarını ayıkla. Eşleşmeyen satır varsa fark hesabına geçmeden önce eşleştirmeyi düzelt.
+4. **TİF modelini kur** — TİF'in ekranda yaptığı hesabı şu formülle sen de hesapla:
    `fiyat₄ = yuvarla(fiyat, 4)` → `net = yuvarla(fiyat₄ × miktar, 2)` → `KDV = yuvarla(net × oran, 2)` → `brüt = net + KDV`.
-   KDV oranı XML'deki `Percent` alanından alınır, sabit varsayılmaz.
+   KDV oranını XML'deki `Percent` alanından al, sabit sayı varsayma.
 5. **Farkı bul ve ayır** — `Fark = TİF − fatura`. Önce TİF genel toplamının `Σ net × (1 + oran)` değerine eşit olup olmadığını kontrol et: eşitse satır hatası yoktur, fark faturanın KDV'yi satır bazında yuvarlamasından gelir (bkz. "Sık yapılan hatalar").
 6. **Sebebi sınıflandır:**
    - *Miktar 2 basamağa yuvarlandı* (örn. 54,667 → 54,67): miktarı 2 basamak gir, KDV hariç **satır toplamına faturadaki net tutarı** yaz. Birim fiyatı sistem hesaplasın. Fark 0,90 TL gibi büyükse sebep budur.
    - *Birim fiyat 4 basamağa yuvarlandı* (örn. 9,80198 → 9,8020): TİF'in gösterdiği fiyat × miktar, fatura netinden 1 kuruş sapabilir.
    - *KDV satır bazında yuvarlandı:* satır KDV'leri toplamı, net toplam × oran ile 1 kuruş oynayabilir.
-7. **Farkı tek satırda kapat** — Önce modeli faturayla karşılaştırıp sapan satırları bul (brüt farkı ≠ 0 olanlar). Düzeltme o satırda yapılır; sapan satır yoksa en büyük satır seçilir. Seçilen satırın KDV hariç toplamı, fark toplamı kapatacak şekilde 1-2 kuruş azaltılır/artırılır, KDV ve brüt yeniden hesaplanır. **No-op kontrolü:** değişikliğin yuvarlanmış brütü gerçekten oynattığını doğrula; aynı çıkıyorsa o satır toplamı değiştirmez, başka satır seç.
+7. **Farkı tek satırda kapat** — Önce modeli faturayla karşılaştırıp sapan satırları bul (brüt farkı ≠ 0 olanlar). Düzeltmeyi o satırda yap; sapan satır yoksa en büyük satırı seç. Seçtiğin satırın KDV hariç toplamını, fark toplamı kapatacak şekilde 1-2 kuruş azalt ya da artır, KDV'yi ve brütü yeniden hesapla. **No-op kontrolü:** değişikliğin yuvarlanmış brütü gerçekten oynattığını doğrula; aynı çıkıyorsa o satır toplamı değiştirmez, başka satır seç.
 8. **Raporla ve doğrula** — Sonuç tek satırlık bir öneridir: "Satır: ürün — KDV hariç toplam: eski → yeni, beklenen brüt: X, **yeni genel toplam: fatura toplamıyla eşit ✓**". Satır brütleri 2 basamağa yuvarlanıp toplanınca fatura toplamı çıkmalı.
 
 ### Sık yapılan hatalar
 
 - **Excel'deki "Genel Toplam" hücresi yanlış olabilir.** Baz alma; `PayableAmount` toplamına git. Tersine, Excel TİF'ten kopyalanmışsa o hücre doğru referanstır, çöpe atma.
-- **Miktar 2 basamağa inince fark büyür.** 0,90 TL'lik fark "kuruş farkı" değildir; çok basamaklı fiyatı 2 basamaklı miktarla çarpıp toplam beklemek bu hatayı üretir. Çözüm satır netini faturadaki net toplamla girmek.
-- **Birim fiyat alanı düzenlenemez.** Girilenler miktar, KDV oranı ve KDV hariç toplamdır; fiyatı sistem hesaplar (bkz. aşağıdaki kritik kural).
-- **Yuvarlama politikası farkı satır hatası sanılır.** TİF toplamı `Σ net × (1 + oran)`'a eşitse satırlara yüklenme; fark yine de tek satırda kapatılır, ama sebep satır girişi değildir.
+- **Miktar 2 basamağa inince fark büyür.** 0,90 TL'lik fark "kuruş farkı" değildir; çok basamaklı fiyatı 2 basamaklı miktarla çarpıp toplam beklersen bu hatayı yaparsın. Çözüm: satır netini faturadaki net toplamla gir.
+- **Birim fiyat alanını değiştiremezsin.** Girdiğin alanlar miktar, KDV oranı ve KDV hariç toplamdır; fiyatı sistem hesaplar (bkz. aşağıdaki kritik kural).
+- **Yuvarlama politikası farkını satır hatası sanma.** TİF toplamı `Σ net × (1 + oran)`'a eşitse satırlara yüklenme; farkı yine tek satırda kapatırsın ama sebep satır girişi değildir.
 - **0,01'lik düzeltme her satırda toplamı oynatmaz.** Yuvarlama yüzünden bazı satırlar no-op'tur; değişiklik toplamı oynatmıyorsa ısrar etme, başka satır seç.
-- **Toplam kafadan hesaplanmaz.** Ondalık hesabı scriptle (veya Excel'le) yapılır; kuruş hassasiyetinde zihinden toplama güvenilmez.
+- **Toplamı kafadan hesaplama.** Ondalık hesabı scriptle (veya Excel'le) yap; kuruş hassasiyetinde zihinden toplama güvenme.
 
 ### Kritik kural: birim fiyat alanına dokunma
 

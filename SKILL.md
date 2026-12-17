@@ -6,14 +6,14 @@ description: Use when TKYS/TİF giriş toplamı ile e-fatura toplamı arasında 
 # TİF Kuruş Farkı Düzeltme
 
 ## Öz
-Fatura esastır. TİF toplamı faturaya kuruşu kuruşuna eşitlenir. Fark satır yuvarlamalarından gelir; tek satırda küçük bir düzeltmeyle kapatılır. Kullanıcının Excel'ine dokunulmaz.
+Fatura esastır. TİF toplamını faturaya kuruşu kuruşuna eşitle. Fark satır yuvarlamalarındandır; tek satırda küçük bir düzeltmeyle kapat. Excel'e dokunma.
 
 ## Altın kurallar
-1. Fatura doğrudur; TİF ona uydurulur. Excel'deki "Genel Toplam" hücresi yanlış olabilir; faturanın `PayableAmount` toplamı esastır.
-2. Excel kullanıcının referansıdır; değiştirme, sadece oku.
+1. Fatura doğrudur; TİF'i ona uydur. Excel'deki "Genel Toplam" hücresi yanlış olabilir; faturanın `PayableAmount` toplamı esastır.
+2. Excel referanstır; değiştirme, sadece oku.
 3. Farkı tek satırda kapat; satırlara dağıtma.
 4. KDV oranını, miktarı, ürün adını değiştirme. Hayali satır ekleme.
-5. **TİF'te birim fiyat alanı düzenlenmez:** girilen alanlar miktar, KDV oranı ve KDV hariç satır toplamıdır; birim fiyatı sistem hesaplar. Faturadaki çok basamaklı fiyatı fiyat alanına girmeye çalışma, KDV hariç satır toplamını gir.
+5. **Birim fiyat alanına dokunma:** girilen alanlar miktar, KDV oranı ve KDV hariç satır toplamıdır; birim fiyatı sistem hesaplar. Faturadaki çok basamaklı fiyatı fiyat alanına girmeye çalışma, KDV hariç satır toplamını gir.
 6. Her müdahaleden sonra toplamı doğrula.
 7. **Yuvarlama politikası farkını ayır:** TİF genel toplamı `Σ LineExtensionAmount × (1 + KDV oranı)` değerine yuvarlamadan eşitse satır hatası yoktur; fark faturanın KDV'yi satır bazında yuvarlamasından gelir. Satır girişlerini suçlama, farkı yine tek satırda kapat.
 
@@ -30,11 +30,11 @@ Fatura esastır. TİF toplamı faturaya kuruşu kuruşuna eşitlenir. Fark satı
 7. **Doğrula:** satır brütleri 2 basamağa yuvarlanıp toplanınca fatura toplamı; TİF genel toplamı aynı.
 
 ## Yapma
-- Excel'i güncelleme (kullanıcının referansı/sistem çıktısıdır).
+- Excel'i güncelleme (referanstır/sistem çıktısıdır).
 - Farkı 2+ satıra bölme.
 - KDV oranını değiştirme.
 - Faturada olmayan miktar/fiyat uydurma.
-- Faturadaki 4 basamaklı fiyatı 2 basamaklı miktarla çarpıp toplamı ona göre beklemek (90 kuruş hatası).
+- Faturadaki 4 basamaklı fiyatı 2 basamaklı miktarla çarpıp toplamı ona göre bekleme (90 kuruş hatası).
 - Toplamı kafadan yapma; script/Excel ile doğrula.
 - Yanlış bir ara toplamı baz alma.
 - Önerdiğin değişiklik toplamı oynatmıyorsa (no-op), sebep başka satırdadır; orada ısrar etme.
