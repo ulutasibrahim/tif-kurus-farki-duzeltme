@@ -25,7 +25,7 @@ Fatura esastır. TİF toplamı, faturanın `PayableAmount` toplamına kuruşu ku
 
 ## Gerekli dosyalar
 
-Başlamadan önce şunlara ihtiyacın var. Bunları repoya ekleme; `.gitignore` zaten engeller:
+Başlamadan önce şunlara ihtiyacın var:
 
 | Dosya / bilgi | Ne için gerekli |
 |---|---|
@@ -103,5 +103,3 @@ TİF'te elle girilen alanlar miktar, KDV oranı ve KDV hariç satır toplamıdı
 | `README.md` | Bu dosya |
 
 Bu bir program değil; indirip çalıştıracağın bir şey yok. Adımları kendin izlersin ya da bir agent'a izletirsin.
-
-> **Gizlilik:** Gerçek fatura XML'lerini ve Excel dosyalarını bu repoya **ekleme**; `.gitignore` bunları zaten dışarıda tutar.
