@@ -7,8 +7,8 @@ Fatura esastır. TİF toplamı, faturanın `PayableAmount` toplamına kuruşu ku
 ## Kim için, ne işe yarar?
 
 - **Kim için:** TKYS'de TİF girişi yapanlar. Faturaları girmişsin ama ekrandaki genel toplam, fatura toplamından 1 kuruş (veya birkaç kuruş) farklı çıkıyorsa bu dosya bunun için.
-- **Ne yapar:** Farkın hangi satırdan geldiğini bulur ve sana tek cümleyle söyler: "Şu satırın KDV hariç toplamına şu tutarı yaz." Düzeltmeyi sen, TİF ekranında yaparsın.
-- **Ne yapmaz:** Faturayı da Excel'i de değiştirmez. Onlar olduğu gibi kalır; sadece TİF ekranındaki giriş düzeltilir.
+- **Ne işe yarar:** Farkın hangi satırdan geldiğini bulursun. Düzeltme tek satırlıktır: "Şu satırın KDV hariç toplamına şu tutarı yaz." Düzeltmeyi TİF ekranında sen yaparsın.
+- **Dosyalar değişmez:** Fatura da Excel de olduğu gibi kalır; sadece TİF ekranındaki girişi düzeltirsin.
 - **"Agent skill" ne demek?** Bu bir program değil. Bir AI asistanına "bu durumda şöyle davran" dediğin bir talimat dosyasıdır (`SKILL.md`). Asistanın yoksa aşağıdaki adımları kendin de uygulayabilirsin.
 
 ### Terimler
@@ -25,7 +25,7 @@ Fatura esastır. TİF toplamı, faturanın `PayableAmount` toplamına kuruşu ku
 
 ## Gerekli dosyalar
 
-Çalışmaya başlamadan önce şunlar hazır olmalı. Bunlar **yerel girdilerdir, repoya girmez** (`.gitignore` tutar):
+Başlamadan önce şunlara ihtiyacın var. Bunları repoya ekleme; `.gitignore` zaten engeller:
 
 | Dosya / bilgi | Ne için gerekli |
 |---|---|
@@ -33,27 +33,27 @@ Fatura esastır. TİF toplamı, faturanın `PayableAmount` toplamına kuruşu ku
 | TİF Excel çıktısı (`.xlsx`) | Satırların TİF'te nasıl girildiğini görmek: miktar, fiyat, KDV hariç satır toplamı. Referanstır, değiştirilmez; "Genel Toplam" hücresi esas alınmaz |
 | TİF ekranındaki genel toplam | Fark hesabı (`Fark = TİF − fatura`). Sayı ya da ekran görüntüsü olarak sistemden alınır, Excel hücresinden değil |
 
-XML'leri e-fatura sisteminizden, Excel çıktısını TKYS'den alırsınız.
+XML'leri e-fatura sisteminden, Excel çıktısını TKYS'den alırsın.
 
 ## Nasıl çalışır?
 
-Süreç üç kaynaktan beslenir: e-fatura XML'leri, TİF Excel çıktısı ve sistem ekranındaki genel toplam. İki dosya da **olduğu gibi okunur, hiçbiri değiştirilmez**; üretilen düzeltme önerisi TİF ekranında uygulanır.
+Üç kaynağa ihtiyacın var: e-fatura XML'leri, TİF Excel çıktısı ve sistem ekranındaki genel toplam. İki dosyayı da **olduğu gibi oku, değiştirme**; düzeltmeyi TİF ekranında yaparsın.
 
 1. **XML'leri oku, fatura toplamını bul** — Her XML'de satır satır ürün adı, miktar (birim koduyla), birim fiyat (`PriceAmount`), net (`LineExtensionAmount`) ve satır KDV'si (`TaxAmount`, oranıyla birlikte) çıkarılır. Fatura toplamı, her dosyanın `LegalMonetaryTotal/PayableAmount` değerlerinin toplamıdır.
-2. **Excel'i dök, yapısına bak** — Sütunları varsayma. Hangi hücrenin ürün adı, fiyat, miktar ve satır toplamı olduğunu dosyadan tespit et (geçmiş dosyalarda satır başlangıcı ve sütun düzeni değişebiliyor). "Genel Toplam" hücresini olduğu gibi kabul etme; o hücre hatalı da olabilir, TİF'ten kopyalanmış doğru bir referans da.
+2. **Excel'i dök, yapısına bak** — Sütunları varsayma. Hangi hücrenin ürün adı, fiyat, miktar ve satır toplamı olduğunu dosyadan tespit et (her dosyada satır başlangıcı ve sütun düzeni değişebilir). "Genel Toplam" hücresini olduğu gibi kabul etme; o hücre hatalı da olabilir, TİF'ten kopyalanmış doğru bir referans da.
 3. **Ürünleri eşleştir** — Fatura satırındaki ürün adı ile Excel satırındaki ad birebir aynı olmayabilir: son ekler (örn. `(Ö.F.)`), `TTK/TK` gibi kısaltma farkları, `(KG)` gibi birim ekleri, Türkçe karakter (İ/I) ve noktalama farkları normalleştirilir. Eşleşmeyen satır varsa fark hesabına geçmeden önce eşleştirme düzeltilir.
 4. **TİF modelini kur** — TİF'in ekranda yaptığı hesap aynı formülle canlandırılır:
    `fiyat₄ = yuvarla(fiyat, 4)` → `net = yuvarla(fiyat₄ × miktar, 2)` → `KDV = yuvarla(net × oran, 2)` → `brüt = net + KDV`.
    KDV oranı XML'deki `Percent` alanından alınır, sabit varsayılmaz.
-5. **Farkı bul ve ayır** — `Fark = TİF − fatura`. Önce TİF genel toplamının `Σ net × (1 + oran)` değerine eşit olup olmadığını kontrol et: eşitse satır hatası yoktur, fark faturanın KDV'yi satır bazında yuvarlamasından gelir (bkz. "Geçmiş tuzaklar").
+5. **Farkı bul ve ayır** — `Fark = TİF − fatura`. Önce TİF genel toplamının `Σ net × (1 + oran)` değerine eşit olup olmadığını kontrol et: eşitse satır hatası yoktur, fark faturanın KDV'yi satır bazında yuvarlamasından gelir (bkz. "Sık yapılan hatalar").
 6. **Sebebi sınıflandır:**
    - *Miktar 2 basamağa yuvarlandı* (örn. 54,667 → 54,67): miktarı 2 basamak gir, KDV hariç **satır toplamına faturadaki net tutarı** yaz. Birim fiyatı sistem hesaplasın. Fark 0,90 TL gibi büyükse sebep budur.
    - *Birim fiyat 4 basamağa yuvarlandı* (örn. 9,80198 → 9,8020): TİF'in gösterdiği fiyat × miktar, fatura netinden 1 kuruş sapabilir.
    - *KDV satır bazında yuvarlandı:* satır KDV'leri toplamı, net toplam × oran ile 1 kuruş oynayabilir.
 7. **Farkı tek satırda kapat** — Önce modeli faturayla karşılaştırıp sapan satırları bul (brüt farkı ≠ 0 olanlar). Düzeltme o satırda yapılır; sapan satır yoksa en büyük satır seçilir. Seçilen satırın KDV hariç toplamı, fark toplamı kapatacak şekilde 1-2 kuruş azaltılır/artırılır, KDV ve brüt yeniden hesaplanır. **No-op kontrolü:** değişikliğin yuvarlanmış brütü gerçekten oynattığını doğrula; aynı çıkıyorsa o satır toplamı değiştirmez, başka satır seç.
-8. **Raporla ve doğrula** — Çıktı tek satırdır: "Satır: ürün — KDV hariç toplam: eski → yeni, beklenen brüt: X, **yeni genel toplam: fatura toplamıyla eşit ✓**". Satır brütleri 2 basamağa yuvarlanıp toplanınca fatura toplamı çıkmalı.
+8. **Raporla ve doğrula** — Sonuç tek satırlık bir öneridir: "Satır: ürün — KDV hariç toplam: eski → yeni, beklenen brüt: X, **yeni genel toplam: fatura toplamıyla eşit ✓**". Satır brütleri 2 basamağa yuvarlanıp toplanınca fatura toplamı çıkmalı.
 
-### Geçmiş çalışmalarda görülen tuzaklar
+### Sık yapılan hatalar
 
 - **Excel'deki "Genel Toplam" hücresi yanlış olabilir.** Baz alma; `PayableAmount` toplamına git. Tersine, Excel TİF'ten kopyalanmışsa o hücre doğru referanstır, çöpe atma.
 - **Miktar 2 basamağa inince fark büyür.** 0,90 TL'lik fark "kuruş farkı" değildir; çok basamaklı fiyatı 2 basamaklı miktarla çarpıp toplam beklemek bu hatayı üretir. Çözüm satır netini faturadaki net toplamla girmek.
@@ -79,11 +79,11 @@ TİF'te elle girilen alanlar miktar, KDV oranı ve KDV hariç satır toplamıdı
 
 ## Kurallar
 
-- Fatura doğrudur; TİF ona uydurulur. `PayableAmount` esastır, Excel'deki genel toplam hücresi değil.
-- Excel kullanıcının referansıdır: okunur, değiştirilmez.
-- Fark tek satırda kapatılır; satırlara dağıtılmaz.
-- KDV oranı, miktar ve ürün adı değiştirilmez; hayali satır eklenmez.
-- Her müdahaleden sonra toplam doğrulanır.
+- Fatura doğrudur; TİF'i faturaya uydur. `PayableAmount` esastır, Excel'deki genel toplam hücresi değil.
+- Excel senin referansındır: oku, değiştirme.
+- Farkı tek satırda kapat; satırlara dağıtma.
+- KDV oranını, miktarı, ürün adını değiştirme; hayali satır ekleme.
+- Her müdahaleden sonra toplamı doğrula.
 
 ## Yapma
 
@@ -99,9 +99,9 @@ TİF'te elle girilen alanlar miktar, KDV oranı ve KDV hariç satır toplamıdı
 
 | Dosya | Açıklama |
 |---|---|
-| `SKILL.md` | Asıl skill: kurallar, iş akışı ve karar tablosu. Agent'lar bu dosyayı yükleyip uygular; insan da okuyup aynen uygulayabilir. |
+| `SKILL.md` | Asıl talimat burada: kurallar, iş akışı ve karar tablosu. Bir agent'a verip uygulatırsın ya da kendin okuyup uygularsın. |
 | `README.md` | Bu dosya |
 
-Bağımsız çalıştırılacak bir program yoktur; iş akışı elle ya da agent ile takip edilir.
+Bu bir program değil; indirip çalıştıracağın bir şey yok. Adımları kendin izlersin ya da bir agent'a izletirsin.
 
-> Gizlilik: Gerçek fatura XML'leri ve Excel dosyaları bu repoya girmemeli. `.gitignore` bunları dışarıda tutar.
+> **Gizlilik:** Gerçek fatura XML'lerini ve Excel dosyalarını bu repoya **ekleme**; `.gitignore` bunları zaten dışarıda tutar.
